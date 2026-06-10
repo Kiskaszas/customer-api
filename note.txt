@@ -1,0 +1,15 @@
+Get admin token by KeyCloak
+curl -X POST http://localhost:8180/realms/master/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=admin-cli" \
+  -d "grant_type=password" \
+  -d "username=admin-user" \
+  -d "password=password"
+
+Get Reader token by KeyCloak
+curl -X POST http://localhost:8180/realms/master/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=admin-cli" \
+  -d "grant_type=password" \
+  -d "username=reader-sales" \
+  -d "password=password"

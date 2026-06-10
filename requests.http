@@ -1,0 +1,114 @@
+### ===================================================================
+### Customer API - HTTP Request Collection (IntelliJ HTTP Client)
+### ===================================================================
+### Prerequisites:
+###   1. Keycloak running: docker compose up -d
+###   2. Spring Boot running: mvn spring-boot:run
+### ===================================================================
+
+### ----- TOKEN REQUESTS -----
+
+### 1. Get token for reader-sales (department=sales, role=customer-reader)
+POST http://localhost:8180/realms/customer-realm/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=customer-api-client&client_secret=customer-api-secret&username=reader-sales&password=password
+
+> {% client.global.set("reader_sales_token", response.body.access_token); %}
+
+### 2. Get token for reader-engineering (department=engineering, role=customer-reader)
+POST http://localhost:8180/realms/customer-realm/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=customer-api-client&client_secret=customer-api-secret&username=reader-engineering&password=password
+
+> {% client.global.set("reader_eng_token", response.body.access_token); %}
+
+### 3. Get token for admin-user (department=sales, role=customer-admin)
+POST http://localhost:8180/realms/customer-realm/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=customer-api-client&client_secret=customer-api-secret&username=admin-user&password=password
+
+> {% client.global.set("admin_token", response.body.access_token); %}
+
+
+### ----- SCENARIO: NO TOKEN → 401 -----
+
+### 4. GET without token → expect 401 Unauthorized
+GET http://localhost:8080/api/customers
+
+
+### ----- SCENARIO: READER (sales) - GET own department → 200 -----
+
+### 5. Reader-sales GET all → 200 (only sales customers returned)
+GET http://localhost:8080/api/customers
+Authorization: Bearer {{reader_sales_token}}
+
+### 6. Reader-sales GET customer id=1 (Alice, sales) → 200
+GET http://localhost:8080/api/customers/1
+Authorization: Bearer {{reader_sales_token}}
+
+
+### ----- SCENARIO: READER (sales) - GET other department → 403 -----
+
+### 7. Reader-sales GET customer id=3 (Charlie, engineering) → 403
+GET http://localhost:8080/api/customers/3
+Authorization: Bearer {{reader_sales_token}}
+
+
+### ----- SCENARIO: READER POST → 403 -----
+
+### 8. Reader-sales POST → 403 Forbidden (readers cannot create)
+POST http://localhost:8080/api/customers
+Authorization: Bearer {{reader_sales_token}}
+Content-Type: application/json
+
+{
+  "firstName": "Test",
+  "lastName": "User",
+  "email": "test@example.com",
+  "status": "ACTIVE",
+  "department": "sales"
+}
+
+
+### ----- SCENARIO: ADMIN CRUD → 200/201/204 -----
+
+### 9. Admin POST → 201 Created
+POST http://localhost:8080/api/customers
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "firstName": "Frank",
+  "lastName": "Castle",
+  "email": "frank@example.com",
+  "status": "ACTIVE",
+  "department": "marketing"
+}
+
+### 10. Admin GET all → 200 (all customers, all departments)
+GET http://localhost:8080/api/customers
+Authorization: Bearer {{admin_token}}
+
+### 11. Admin GET by id → 200
+GET http://localhost:8080/api/customers/3
+Authorization: Bearer {{admin_token}}
+
+### 12. Admin PUT → 200 (update customer)
+PUT http://localhost:8080/api/customers/1
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "firstName": "Alice",
+  "lastName": "Smith-Updated",
+  "email": "alice.updated@example.com",
+  "status": "ACTIVE",
+  "department": "sales"
+}
+
+### 13. Admin DELETE → 204 No Content
+DELETE http://localhost:8080/api/customers/5
+Authorization: Bearer {{admin_token}}
