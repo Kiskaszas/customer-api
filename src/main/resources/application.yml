@@ -23,7 +23,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/customer-realm #master volt a customer-realm`helyén
+          issuer-uri: http://localhost:8180/realms/master #master volt a customer-realm`helyén
 
 server:
   port: 8080
